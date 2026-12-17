@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="claude:search" content="Dashboard for tracking CurseForge Minecraft Bedrock download points by project, with daily totals, charts, balance, and focus recommendations.">
+  <title>CurseForge Earnings Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%238b5cf6%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ec4899%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%278%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2723%27%20font-size%3D%2718%27%20text-anchor%3D%27middle%27%3E%F0%9F%94%A5%3C%2Ftext%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="dash">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">🔥</div>
+        <div>
+          <h1>CurseForge Earnings Tracker</h1>
+          <p class="sub" id="rate-status">Loading rates…</p>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="currency" aria-label="First currency"></select>
+        <select id="currency2" aria-label="Second currency"></select>
+        <button id="refresh-btn" class="btn ghost" type="button">↻ Refresh rates</button>
+      </div>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="focus-banner" id="focus"></section>
+
+    <div class="layout">
+      <main class="main">
+        <section class="panel">
+          <div class="chart-head">
+            <h2>Chart</h2>
+            <div class="chart-controls">
+              <select id="chart-type" aria-label="Chart type">
+                <option value="bar">Bar · points per project</option>
+                <option value="line">Line · daily trend</option>
+                <option value="pie">Pie · share of points</option>
+                <option value="histogram">Histogram · point amounts</option>
+                <option value="scatter">Scatter · latest vs previous day</option>
+                <option value="area">Area · cumulative points</option>
+                <option value="box">Box plot · daily spread</option>
+              </select>
+              <select id="range" aria-label="Date range">
+                <option value="all">All time</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+              </select>
+              <select id="view" aria-label="What to show">
+                <option value="projects">My projects</option>
+                <option value="generated">Points generated</option>
+              </select>
+              <select id="project-filter" aria-label="Project"></select>
+            </div>
+          </div>
+          <div class="chart-box daily"><canvas id="dailyChart"></canvas></div>
+        </section>
+
+        <div class="mini-charts">
+          <section class="panel">
+            <div class="chart-box"><canvas id="projectChart"></canvas></div>
+          </section>
+          <section class="panel">
+            <div class="chart-box"><canvas id="shareChart"></canvas></div>
+          </section>
+        </div>
+      </main>
+
+      <aside class="side">
+        <details class="panel fold" open>
+          <summary><h2>Add points</h2></summary>
+          <form id="entry-form" class="form-row">
+            <input type="date" id="f-date" required aria-label="Date">
+            <input type="text" id="f-project" placeholder="Project name" required aria-label="Project name">
+            <input type="number" id="f-points" step="0.0001" placeholder="Points" required aria-label="Points">
+            <button class="btn primary" type="submit">Add</button>
+          </form>
+          <p class="hint" id="import-result"></p>
+        </details>
+
+        <details class="panel fold">
+          <summary><h2>Import records</h2></summary>
+          <label class="field">Default date
+            <input type="date" id="import-date" aria-label="Default import date">
+          </label>
+          <label class="file-drop">
+            <span>📷 Read a screenshot</span>
+            <input type="file" id="shot-file" accept="image/*">
+          </label>
+          <textarea id="import-text" rows="5" placeholder="Paste records here"></textarea>
+          <div class="row-between">
+            <button class="btn ghost" id="import-btn" type="button">Import rows</button>
+          </div>
+          <p class="hint">Paste one or many days. A date header sets the date for the rows under it. Points generated lists and redemption rows are saved to their tables too.</p>
+        </details>
+
+        <details class="panel fold">
+          <summary><h2>Redeem points</h2></summary>
+          <form id="redeem-form" class="form-row">
+            <input type="date" id="r-date" required aria-label="Redeem date">
+            <input type="text" id="r-item" placeholder="Reward item" required aria-label="Reward item">
+            <input type="number" id="r-points" step="0.0001" min="0" placeholder="Points used" required aria-label="Points used">
+            <button class="btn primary" type="submit">Redeem</button>
+          </form>
+          <p class="hint" id="redeem-result">Points you spend in the Reward store. They lower your balance.</p>
+        </details>
+
+        <details class="panel fold">
+          <summary><h2>Balance &amp; rate</h2></summary>
+          <form id="balance-form" class="form-row">
+            <label class="field">Points
+              <input type="number" id="b-points" step="0.0001" min="0">
+            </label>
+            <label class="field">USD value
+              <input type="number" id="b-usd" step="0.01" min="0">
+            </label>
+            <label class="field">As of
+              <input type="date" id="b-asof">
+            </label>
+            <button class="btn primary" type="submit">Save</button>
+          </form>
+          <p class="hint">Sets the points-to-dollar rate. "As of" is the day your saved points were correct.</p>
+          <p class="hint" id="rate-hint"></p>
+          <div class="actions">
+            <button class="btn ghost" id="export-btn" type="button">⬇ Export CSV</button>
+            <button class="btn danger" id="clear-btn" type="button">Clear all data</button>
+          </div>
+        </details>
+
+        <details class="panel fold">
+          <summary><h2>Colors</h2></summary>
+          <div class="color-grid">
+            <label class="swatch">Accent <input type="color" id="c-accent"></label>
+            <label class="swatch">Chart base <input type="color" id="c-chart"></label>
+            <label class="swatch">Positive <input type="color" id="c-positive"></label>
+            <label class="swatch">Negative <input type="color" id="c-negative"></label>
+          </div>
+          <div class="row-between">
+            <p class="hint">Click a project name or a legend item to change its color.</p>
+            <button class="btn ghost small" id="theme-reset" type="button">Reset</button>
+          </div>
+        </details>
+      </aside>
+    </div>
+
+    <section class="panel records">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="projects" type="button">Projects</button>
+        <button class="tab" data-tab="generated" type="button">Points generated</button>
+        <button class="tab" data-tab="daily" type="button">Daily totals</button>
+        <button class="tab" data-tab="redemptions" type="button">Redemptions</button>
+        <button class="tab" data-tab="log" type="button">Transaction log</button>
+      </nav>
+
+      <div class="tab-pane" id="pane-projects">
+        <div class="pane-head">
+          <span class="legend-hint">
+            <span class="badge maintain">Maintain</span>
+            <span class="badge focus">Focus</span>
+            <span class="badge improve">Improve</span>
+          </span>
+        </div>
+        <div class="table-wrap"><table id="projects"></table></div>
+      </div>
+
+      <div class="tab-pane" id="pane-generated" hidden>
+        <form id="gen-form" class="form-row">
+          <input type="date" id="gen-date" required aria-label="Day">
+          <input type="number" id="gen-points" step="0.0001" min="0" placeholder="Points generated" required aria-label="Points generated">
+          <button class="btn primary" type="submit">Save day</button>
+        </form>
+        <div class="table-wrap"><table id="generated-log"></table></div>
+      </div>
+
+      <div class="tab-pane" id="pane-daily" hidden>
+        <div class="table-wrap"><table id="daily-totals"></table></div>
+      </div>
+
+      <div class="tab-pane" id="pane-redemptions" hidden>
+        <div class="table-wrap"><table id="redemptions"></table></div>
+      </div>
+
+      <div class="tab-pane" id="pane-log" hidden>
+        <div class="pane-head">
+          <input type="search" id="entry-search" placeholder="Search projects…" aria-label="Search projects">
+        </div>
+        <div class="table-wrap"><table id="entries"></table></div>
+      </div>
+    </section>
+
+  </div>
+
+  <input type="color" id="proj-picker" class="sr-picker" tabindex="-1" aria-hidden="true">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
